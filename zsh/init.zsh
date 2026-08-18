@@ -60,6 +60,11 @@ eval "$(oh-my-posh init zsh --config $CONFIG_ROOT/zero.omp.toml)"
 eval "$(fzf --zsh)"
 
 eval "$(zoxide init zsh --cmd cd)"
+# zoxide __zoxide_pwd has a bug with cygpath: it passes the literal string
+# "\builtin pwd -L" instead of executing it. Override with the correct form.
+function __zoxide_pwd() {
+    \command cygpath -w "$(\builtin pwd -L)"
+}
 
 if [[ "$OS" == "Windows_NT" && "$TERM_PROGRAM" == "WezTerm" ]]; then
   source "$ZSH_CONFIG_ROOT/integration/wezterm/windows-bash-osc.sh"
