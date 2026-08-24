@@ -57,6 +57,17 @@ Set-PsFzfOption -TabExpansion
 # replace 'Ctrl+t' and 'Ctrl+r' with your preferred bindings:
 Set-PsFzfOption -PSReadlineChordProvider 'Ctrl+t' -PSReadlineChordReverseHistory 'Ctrl+r'
 
+# Ctrl+D on empty line → exit (like bash); on non-empty line → delete char
+Set-PSReadLineKeyHandler -Key Ctrl+d -ScriptBlock {
+    $line = $null
+    $cursor = $null
+    [Microsoft.PowerShell.PSConsoleReadLine]::GetBufferState([ref]$line, [ref]$cursor)
+    if ($line.Length -eq 0) {
+        [Environment]::Exit(0)
+    }
+    [Microsoft.PowerShell.PSConsoleReadLine]::DeleteChar()
+}
+
 oh-my-posh init pwsh --config "$CONFIG_ROOT\zero.omp.toml"|Invoke-Expression
 
 Invoke-Expression (& { (zoxide init powershell --cmd cd| Out-String) })
