@@ -22,3 +22,6 @@ uv = "latest"
 yq = "latest"
 zig = "latest"
 zoxide = "latest"
+
+[env]
+_.file = '~/.config/zsh/.env'
