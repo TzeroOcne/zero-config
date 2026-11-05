@@ -1,6 +1,7 @@
 $ESC=[char]27
 
 $CONFIG_ROOT = Join-Path $PSScriptRoot ".."
+. (Join-Path $PSScriptRoot "env.ps1")
 $env:MISE_CONFIG_DIR="$CONFIG_ROOT/mise"
 
 $env:PATH += ";$env:LOCALAPPDATA\Microsoft\WinGet\Links"
