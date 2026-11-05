@@ -4,8 +4,10 @@ CONFIG_ROOT="$ZSH_CONFIG_ROOT/.."
 
 export MISE_CONFIG_DIR="$CONFIG_ROOT/mise"
 
-PRE_PATH="$LOCALAPPDATA/mise/shims"
+PRE_PATH="$HOME/bin"
+PRE_PATH="$PRE_PATH:$LOCALAPPDATA/mise/shims"
 PRE_PATH="$PRE_PATH:$LOCALAPPDATA/Microsoft/WinGet/Links"
+PRE_PATH="$PRE_PATH:$LOCALAPPDATA/pnpm"
 export PATH="$PRE_PATH:$PATH"
 # export PATH="$PATH:$LOCALAPPDATA/Microsoft/WinGet/Links"
 export PATH="$PATH:$LOCALAPPDATA/Programs/oh-my-posh/bin"
