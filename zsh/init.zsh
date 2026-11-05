@@ -20,6 +20,7 @@ HISTFILE=~/.config/zsh/history/.zsh_history
 
 source $ZSH_CONFIG_ROOT/alias.zsh
 [ -f "$ZSH_CONFIG_ROOT/env.zsh" ] && source "$ZSH_CONFIG_ROOT/env.zsh"
+[ -f "$ZSH_CONFIG_ROOT/scripts/clip.zsh" ] && source "$ZSH_CONFIG_ROOT/scripts/clip.zsh"
 
 # Function to bind arrow keys outside of menuselect
 bindArrowKeys() {
