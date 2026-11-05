@@ -41,6 +41,11 @@ config.window_padding = {
 
 config.keys = {
   {
+    key = "Enter",
+    mods = "ALT",
+    action = act.DisableDefaultAssignment,
+  },
+  {
     key = "x",
     mods = "CTRL|ALT",
     action = act.ActivateCopyMode,
