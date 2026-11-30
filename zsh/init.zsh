@@ -1,6 +1,15 @@
-export LOCALAPPDATA="$(cygpath $LOCALAPPDATA)"
 ZSH_CONFIG_ROOT="${0:A:h}"
 CONFIG_ROOT="$ZSH_CONFIG_ROOT/.."
+
+# Setup local app data
+# WSL
+if command -v wslpath >/dev/null 2>&1; then
+    export LOCALAPPDATA="$(wslpath "$(cmd.exe /c 'echo %LOCALAPPDATA%' 2>/dev/null | tr -d '\r')")"
+# Git bash
+elif command -v cygpath >/dev/null 2>&1; then
+    export LOCALAPPDATA="$(cygpath "$LOCALAPPDATA")"
+    CONFIG_ROOT="$(cygpath -am "$CONFIG_ROOT")"
+fi
 
 export MISE_CONFIG_DIR="$CONFIG_ROOT/mise"
 
@@ -65,9 +74,12 @@ eval "$(fzf --zsh)"
 eval "$(zoxide init zsh --cmd cd)"
 # zoxide __zoxide_pwd has a bug with cygpath: it passes the literal string
 # "\builtin pwd -L" instead of executing it. Override with the correct form.
-function __zoxide_pwd() {
-    \command cygpath -w "$(\builtin pwd -L)"
-}
+if command -v cygpath >/dev/null 2>&1; then
+    # Git Bash
+    function __zoxide_pwd() {
+        \command cygpath -w "$(\builtin pwd -L)"
+    }
+fi
 
 if [[ "$OS" == "Windows_NT" && "$TERM_PROGRAM" == "WezTerm" ]]; then
   source "$ZSH_CONFIG_ROOT/integration/wezterm/windows-bash-osc.sh"
@@ -92,7 +104,11 @@ export PATH="$ZSH_CONFIG_ROOT/scripts:$PATH"
 fpath=($ZSH_CONFIG_ROOT/completions $fpath)
 
 autoload -Uz compinit
-compinit
+if [[ "$(uname -r)" == *microsoft* ]]; then
+    compinit -i
+else
+    compinit
+fi
 
 # zmodload zsh/complist
 #
