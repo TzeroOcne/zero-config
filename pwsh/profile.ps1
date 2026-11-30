@@ -74,3 +74,14 @@ oh-my-posh init pwsh --config "$CONFIG_ROOT\zero.omp.toml"|Invoke-Expression
 Invoke-Expression (& { (zoxide init powershell --cmd cd| Out-String) })
 
 (&mise activate pwsh) | Out-String | Invoke-Expression
+
+function claude {
+    $previousEditor = $env:EDITOR
+    $env:EDITOR = "neovide"
+    try {
+        & (Get-Command claude -CommandType Application).Source @args
+    }
+    finally {
+        $env:EDITOR = $previousEditor
+    }
+}

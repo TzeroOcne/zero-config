@@ -1,1 +1,5 @@
 PowerShellEditorServices.json
+.env
+.env.*
+!.env.test
+!.env.example

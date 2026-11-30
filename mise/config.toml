@@ -1,6 +1,7 @@
 [tools]
 act = "latest"
 caddy = "2.11.4"
+claude = "latest"
 coreutils = "latest"
 deno = "latest"
 dotenvx = "latest"
