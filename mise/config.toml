@@ -3,8 +3,10 @@ act = "latest"
 caddy = "2.11.4"
 claude = "latest"
 coreutils = "latest"
+crush = "latest"
 deno = "latest"
 dotenvx = "latest"
+fzf = "latest"
 "github:anomalyco/opencode" = "latest"
 go = "latest"
 gum = "latest"
@@ -26,3 +28,6 @@ zoxide = "latest"
 
 [env]
 _.file = '~/.config/zsh/.env'
+
+[settings]
+registry_floating = true
