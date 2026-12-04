@@ -21,8 +21,12 @@ config.color_scheme = "Tokyo Night"
 -- config.front_end = "WebGpu"
 
 -- Spawn a fish shell in login mode
+-- WEZTERM_EXE_DIR: directory of the running wezterm binary. The shell setup
+-- prepends it to PATH when it isn't already there, so `wezterm` resolves to the
+-- build in use. Lua drops the key when wezterm.executable_dir is absent.
 config.set_environment_variables = {
   prompt = '$P',
+  WEZTERM_EXE_DIR = wezterm.executable_dir,
 }
 config.default_prog = { "C:\\Program Files\\Git\\bin\\bash.exe", "-c", "zsh" }
 config.default_cursor_style = "BlinkingBar"
