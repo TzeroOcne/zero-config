@@ -22,6 +22,11 @@ export PATH="$PRE_PATH:$PATH"
 export PATH="$PATH:$LOCALAPPDATA/Programs/oh-my-posh/bin"
 export PATH="$PATH:$HOME/Path"
 
+# go install target (GOBIN); typeset -U keeps path free of duplicates on re-source
+typeset -U path
+[ ! -d "$HOME/go/bin" ] && mkdir -p "$HOME/go/bin"
+path=("$HOME/go/bin" $path)
+
 for file in "$ZSH_CONFIG_ROOT/plugins"/*.zsh; do
   [ -f "$file" ] && source "$file"
 done

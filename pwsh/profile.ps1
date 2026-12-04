@@ -8,6 +8,13 @@ $env:PATH += ";$env:LOCALAPPDATA\Microsoft\WinGet\Links"
 $env:PATH += ";$env:LOCALAPPDATA\Programs\oh-my-posh\bin"
 $env:PATH += ";C:\Program Files\gs\gs10.06.0\bin"
 
+# go install target (GOBIN from env.ps1); guard against duplicates on re-source
+$goBin = Join-Path $env:USERPROFILE "go\bin"
+$pathEntries = @($env:PATH -split ';' | Where-Object { $_ })
+if ($pathEntries -notcontains $goBin) {
+  $env:PATH = "$goBin;" + ($pathEntries -join ';')
+}
+
 # default-prompt and prompt overridden by oh-my-posh init below
 #function default-prompt
 #{
@@ -74,6 +81,14 @@ oh-my-posh init pwsh --config "$CONFIG_ROOT\zero.omp.toml"|Invoke-Expression
 Invoke-Expression (& { (zoxide init powershell --cmd cd| Out-String) })
 
 (&mise activate pwsh) | Out-String | Invoke-Expression
+
+# mise rewrites GOBIN on every prompt; restore ours after its hook has run so
+# `go env GOBIN` and go installs keep pointing at ~/go/bin.
+$global:_zeroMisePrompt = if ($global:_zeroMisePrompt) { $global:_zeroMisePrompt } else { $function:prompt }
+function global:prompt {
+    & $global:_zeroMisePrompt
+    $env:GOBIN = Join-Path $env:USERPROFILE "go\bin"
+}
 
 function claude {
     $previousEditor = $env:EDITOR
