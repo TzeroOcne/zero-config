@@ -195,6 +195,13 @@ config.keys = {
     mods = 'CTRL|SHIFT',
     action = act({ EmitEvent = "edit_session" }),
   },
+  {
+    name = 'Toggle Window Decorations',
+    description = 'Toggle the window border and tab bar (RESIZE <-> NONE) for this window',
+    key = 'b',
+    mods = 'LEADER',
+    action = act({ EmitEvent = 'toggle_window_decorations' }),
+  },
 -- Prompt for a name to use for a new workspace and switch to it.
   {
     name = 'New Workspace With Name',
@@ -230,6 +237,23 @@ config.keys = {
 
 config.font = wezterm.font("JetBrainsMono Nerd Font")
 config.font_size = 8
+
+-- WezTerm has no built-in action for toggling decorations, so the window-scoped
+-- config override is flipped instead. Clearing the overrides on the second press
+-- restores whatever `config.window_decorations` (currently "RESIZE") and the
+-- default tab bar say. The tab bar goes with the border so the window ends up as
+-- nothing but the terminal grid; tabs stay reachable via CTRL+Tab and CTRL|ALT 1-5.
+wezterm.on('toggle_window_decorations', function(window, _pane)
+  local overrides = window:get_config_overrides() or {}
+  if overrides.window_decorations == 'NONE' then
+    overrides.window_decorations = nil
+    overrides.enable_tab_bar = nil
+  else
+    overrides.window_decorations = 'NONE'
+    overrides.enable_tab_bar = false
+  end
+  window:set_config_overrides(overrides)
+end)
 
 wezterm.on("gui-startup", function(cmd)
 	local _, _, window = mux.spawn_window(cmd or {})
