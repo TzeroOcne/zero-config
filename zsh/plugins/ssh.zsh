@@ -200,9 +200,9 @@ ssh_key_select() {
   if command -v gum >/dev/null 2>&1; then
     selected="$(gum choose --header="Select an SSH key" "${labels[@]}")" || return 1
   else
-    echo "Available SSH keys:"
+    echo "Available SSH keys:" >&2
     for (( index = 1; index <= ${#labels[@]}; index++ )); do
-      printf '%2d) %s\n' "$index" "${labels[index]}"
+      printf '%2d) %s\n' "$index" "${labels[index]}" >&2
     done
     read "choice?SSH key number: "
     [[ "$choice" =~ '^[0-9]+$' ]] || return 1
@@ -238,9 +238,11 @@ ssh_key_add() {
     return 0
   fi
 
-  if ! ssh-add "$key_file"; then
+  ssh-add "$key_file"
+  local add_status=$?
+  if (( add_status != 0 )); then
     echo "Failed to add key: $key_label"
-    return 1
+    return "$add_status"
   fi
 
   echo "Added SSH key: $key_label"
@@ -248,14 +250,27 @@ ssh_key_add() {
 
 ssh_key_select_and_add() {
   local key_file
+  local add_status
 
   if ! ssh_private_key_paths; then
     echo "No private keys found under $SSH_KEY_DIR"
     return 0
   fi
 
-  key_file="$(ssh_key_select)" || return 0
-  ssh_key_add "$key_file"
+  while true; do
+    key_file="$(ssh_key_select)" || return 0
+
+    if ! ssh_agent_is_valid; then
+      echo "SSH agent is no longer available."
+      return 1
+    fi
+
+    ssh_key_add "$key_file"
+    add_status=$?
+
+    (( add_status == 0 )) && return 0
+    (( add_status == 130 )) && return 0
+  done
 }
 
 load_named_ssh_agent() {
