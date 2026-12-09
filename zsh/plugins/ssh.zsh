@@ -198,7 +198,7 @@ ssh_key_select() {
   done
 
   if command -v gum >/dev/null 2>&1; then
-    selected="$(gum choose --header="Select an SSH key" "${labels[@]}")" || return 1
+    selected="$(gum filter --limit=1 --header="Select an SSH key" --placeholder="Filter keys" "${labels[@]}")" || return 1
   else
     echo "Available SSH keys:" >&2
     for (( index = 1; index <= ${#labels[@]}; index++ )); do
