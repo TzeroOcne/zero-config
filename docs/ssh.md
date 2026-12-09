@@ -78,6 +78,8 @@ Behavior details:
 - Scripts should call `load_named_ssh_agent <name>` directly, which loads the agent and stays silent.
 - The prompt is skipped entirely outside an interactive TTY (`[[ -o interactive ]]`, `[[ -t 0 ]]`), so sourcing this plugin, `fzf --zsh`, oh-my-posh, and completions never block.
 - Nothing about the key choice is persisted. The next shell only needs to load the same agent; the key remains in the agent process.
+- A failed `ssh-add` (wrong passphrase, aborted passphrase prompt) reopens the picker instead of ending the command, so a retry or a different key is one keypress away. Esc or Ctrl-C at the picker stops, and an interrupt during `ssh-add` (exit 130) stops too.
+- If the agent disappears between attempts, the loop ends with `SSH agent is no longer available.` rather than retrying forever.
 
 ### Key states
 
@@ -87,7 +89,8 @@ Behavior details:
 | Selected key already in the agent | `Key already loaded: …` | 0 |
 | Picker cancelled (Esc, Ctrl-C, empty input) | nothing, agent stays loaded | 0 |
 | No candidate keys found | `No private keys found under <SSH_KEY_DIR>` | 0 |
-| `ssh-add` fails (bad passphrase, agent died) | `Failed to add key: …` | 1 |
+| `ssh-add` fails (bad passphrase, aborted prompt) | `Failed to add key: …`, picker reopens | retries until cancelled |
+| Agent gone between attempts | `SSH agent is no longer available.` | 1 |
 | Agent failed to load | existing agent error, no key prompt | 1 |
 
 ---
