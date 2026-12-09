@@ -87,13 +87,23 @@ config.keys = {
 			args = { "wsl" },
 		}),
 	},
-	{
-		key = "3",
-		mods = "CTRL|ALT",
-		action = act.SpawnCommandInNewTab({
-			args = { "wsl", "-u", "tzeroocne" },
-		}),
-	},
+	-- WSL as a selected user: the shortcut was removed, these are the options if
+	-- it ever comes back. `wsl -u <user>` needs no password; `sudo -iu` inside
+	-- the distro does, unless sudoers is NOPASSWD.
+	--
+	-- 1. Per-distro default (no config change here): set `[user] default=<name>`
+	--    in /etc/wsl.conf, then plain `{ "wsl" }` opens as that user.
+	-- 2. Hardcoded flag: `args = { "wsl", "-u", "<user>" }`. Simplest, per machine,
+	--    and the one downside is that a name lives in this repo.
+	-- 3. Env var: `args = { "wsl", "-u", os.getenv("ZERO_WSL_USER") }`. Export
+	--    ZERO_WSL_USER in the Windows environment and the config stays generic.
+	-- 4. Wrapper on PATH: a `wsl-as` script reading ZERO_WSL_USER and exec'ing
+	--    `wsl -u "$ZERO_WSL_USER"`; the key entry becomes `{ "wsl-as" }`.
+	-- 5. Picker at press time: InputSelector with a fixed `choices` list, its
+	--    action a wezterm.action_callback that spawns `wsl -u <chosen>`.
+	-- 6. Dynamic picker: at config load, wezterm.run_child_process({ "wsl", "-e",
+	--    "bash", "-lc", "getent passwd | awk -F: '$3>=1000 && $3<65534 {print $1}'" })
+	--    to build the choices; or generate one key per user at startup.
 	{
 		key = "4",
 		mods = "CTRL|ALT",
