@@ -253,16 +253,86 @@ config.font_size = 8
 -- restores whatever `config.window_decorations` (currently "RESIZE") and the
 -- default tab bar say. The tab bar goes with the border so the window ends up as
 -- nothing but the terminal grid; tabs stay reachable via CTRL+Tab and CTRL|ALT 1-5.
+--
+-- A borderless window has no non-client frame, so Windows maximizes it to the
+-- whole monitor and the taskbar then covers the bottom rows. The framed maximized
+-- size (which is exactly the work area) is captured before stripping the frame and
+-- re-applied as the inner size, so borderless still fills only the work area.
+local borderless = {}
+
+-- `restore` and `maximize` are queued on the GUI thread, so their effect on the
+-- window size only shows up a few frames later. Poll until the window really left
+-- the maximized geometry, then run `callback(was_maximized)`.
+local function after_restore(window, framed, callback, tries)
+  tries = tries or 20
+  wezterm.time.call_after(0.05, function()
+    local d = window:get_dimensions()
+    local restored = d.pixel_width < framed.pixel_width - 8
+      or d.pixel_height < framed.pixel_height - 8
+    if restored or tries <= 0 then
+      callback(restored)
+    else
+      after_restore(window, framed, callback, tries - 1)
+    end
+  end)
+end
+
 wezterm.on('toggle_window_decorations', function(window, _pane)
+  local id = window:window_id()
   local overrides = window:get_config_overrides() or {}
+
   if overrides.window_decorations == 'NONE' then
+    local was_maximized = borderless[id] and borderless[id].maximized
+    borderless[id] = nil
+    local current = window:get_dimensions()
     overrides.window_decorations = nil
     overrides.enable_tab_bar = nil
-  else
-    overrides.window_decorations = 'NONE'
-    overrides.enable_tab_bar = false
+    window:set_config_overrides(overrides)
+    if was_maximized then
+      window:restore()
+      after_restore(window, current, function()
+        window:maximize()
+      end, 4)
+    end
+    return
   end
+
+  local framed = window:get_dimensions()
+  local screen = wezterm.gui.screens().active or wezterm.gui.screens().main
+  overrides.window_decorations = 'NONE'
+  overrides.enable_tab_bar = false
   window:set_config_overrides(overrides)
+
+  -- A no-op for a normal window; for a maximized one it drops the placement so
+  -- the size afterwards tells whether the work-area fit is needed.
+  window:restore()
+  after_restore(window, framed, function(maximized)
+    borderless[id] = { maximized = maximized }
+    if not maximized or not screen then
+      return
+    end
+
+    -- A native maximize would take the whole monitor and hide the bottom rows
+    -- behind the taskbar, so place the window at the monitor origin and give it
+    -- the framed (work area) size instead. Re-apply if the window system ignored
+    -- the first request.
+    local function fit(tries)
+      window:set_position(screen.x, screen.y)
+      window:set_inner_size(framed.pixel_width, framed.pixel_height)
+      if tries <= 0 then
+        return
+      end
+      wezterm.time.call_after(0.15, function()
+        local d = window:get_dimensions()
+        if math.abs(d.pixel_width - framed.pixel_width) > 4
+          or math.abs(d.pixel_height - framed.pixel_height) > 4 then
+          fit(tries - 1)
+        end
+      end)
+    end
+
+    fit(2)
+  end)
 end)
 
 wezterm.on("gui-startup", function(cmd)
