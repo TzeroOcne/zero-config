@@ -257,9 +257,9 @@ ssh_key_select_and_add() {
     return 0
   fi
 
-  while true; do
-    key_file="$(ssh_key_select)" || return 0
+  key_file="$(ssh_key_select)" || return 0
 
+  while true; do
     if ! ssh_agent_is_valid; then
       echo "SSH agent is no longer available."
       return 1
