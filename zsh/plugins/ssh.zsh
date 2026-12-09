@@ -1,4 +1,5 @@
 SSH_AGENT_ENV_DIR="${HOME}/.cache/ssh-agents"
+SSH_KEY_DIR="${HOME}/.ssh"
 
 ssh_agent_env_file() {
   local agent_name="$1"
@@ -137,6 +138,124 @@ prompt_new_ssh_agent_name() {
   }
 
   print -r -- "$agent_name"
+}
+
+ssh_private_key_paths() {
+  local key_file
+
+  SSH_PRIVATE_KEY_PATHS=()
+
+  setopt local_options null_glob
+
+  for key_file in "$SSH_KEY_DIR"/**/*(.); do
+    case "$key_file" in
+      *.pub|"$SSH_KEY_DIR"/config|*/known_hosts|*/known_hosts.*|"$SSH_KEY_DIR"/agent/*) continue ;;
+    esac
+
+    ssh-keygen -l -f "$key_file" >/dev/null 2>&1 || continue
+    SSH_PRIVATE_KEY_PATHS+=("$key_file")
+  done
+
+  [[ ${#SSH_PRIVATE_KEY_PATHS[@]} -gt 0 ]]
+}
+
+ssh_key_label() {
+  local key_file="$1"
+
+  print -r -- "${key_file#${SSH_KEY_DIR}/}"
+}
+
+ssh_key_is_loaded() {
+  local key_file="$1"
+  local fingerprint
+
+  fingerprint="$(ssh-keygen -lf "$key_file" 2>/dev/null | awk '{print $2}')"
+  [[ -n "$fingerprint" ]] || return 1
+
+  ssh-add -l 2>/dev/null | awk '{print $2}' | grep -qx -- "$fingerprint"
+}
+
+ssh_key_select() {
+  local key_file
+  local key_label
+  local selected
+  local index
+  local choice
+  local labels=()
+  local paths=()
+
+  if [[ ${#SSH_PRIVATE_KEY_PATHS[@]} -eq 0 ]]; then
+    ssh_private_key_paths || return 1
+  fi
+
+  for key_file in "${SSH_PRIVATE_KEY_PATHS[@]}"; do
+    key_label="$(ssh_key_label "$key_file")"
+    if ssh_key_is_loaded "$key_file"; then
+      key_label="$key_label [loaded]"
+    fi
+    labels+=("$key_label")
+    paths+=("$key_file")
+  done
+
+  if command -v gum >/dev/null 2>&1; then
+    selected="$(gum choose --header="Select an SSH key" "${labels[@]}")" || return 1
+  else
+    echo "Available SSH keys:"
+    for (( index = 1; index <= ${#labels[@]}; index++ )); do
+      printf '%2d) %s\n' "$index" "${labels[index]}"
+    done
+    read "choice?SSH key number: "
+    [[ "$choice" =~ '^[0-9]+$' ]] || return 1
+    (( choice >= 1 && choice <= ${#labels[@]} )) || return 1
+    selected="${labels[choice]}"
+  fi
+
+  [[ -n "$selected" ]] || return 1
+
+  for (( index = 1; index <= ${#labels[@]}; index++ )); do
+    if [[ "${labels[index]}" == "$selected" ]]; then
+      print -r -- "${paths[index]}"
+      return 0
+    fi
+  done
+
+  return 1
+}
+
+ssh_key_add() {
+  local key_file="$1"
+  local key_label
+
+  if [[ ! -f "$key_file" ]]; then
+    echo "No such SSH key: $key_file"
+    return 1
+  fi
+
+  key_label="$(ssh_key_label "$key_file")"
+
+  if ssh_key_is_loaded "$key_file"; then
+    echo "Key already loaded: $key_label"
+    return 0
+  fi
+
+  if ! ssh-add "$key_file"; then
+    echo "Failed to add key: $key_label"
+    return 1
+  fi
+
+  echo "Added SSH key: $key_label"
+}
+
+ssh_key_select_and_add() {
+  local key_file
+
+  if ! ssh_private_key_paths; then
+    echo "No private keys found under $SSH_KEY_DIR"
+    return 0
+  fi
+
+  key_file="$(ssh_key_select)" || return 0
+  ssh_key_add "$key_file"
 }
 
 load_named_ssh_agent() {
@@ -302,10 +421,15 @@ start_new_ssh_agent() {
 
 load_current_ssh_agent() {
   if [[ -n "$1" ]]; then
-    load_named_ssh_agent "$1"
+    load_named_ssh_agent "$1" || return 1
   else
-    load_or_create_named_ssh_agent
+    load_or_create_named_ssh_agent || return 1
   fi
+
+  [[ -o interactive ]] || return 0
+  [[ -t 0 ]] || return 0
+
+  ssh_key_select_and_add
 }
 
 kill_current_ssh_agent() {
